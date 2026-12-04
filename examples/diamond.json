@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "rules": [
+    {"head": ["reach", "$x", "$y"], "body": [["edge", "$x", "$y"]]},
+    {"head": ["reach", "$x", "$z"], "body": [["reach", "$x", "$y"], ["edge", "$y", "$z"]]},
+    {"head": ["live", "$x"], "body": [["seed", "$x"]]},
+    {"head": ["live", "$y"], "body": [["live", "$x"], ["edge", "$x", "$y"]]},
+    {"head": ["live_cycle"], "body": [["live", "$x"], ["reach", "$x", "$x"]]}
+  ],
+  "facts": [
+    ["seed", "a"],
+    ["edge", "a", "b"], ["edge", "a", "c"],
+    ["edge", "b", "d"], ["edge", "c", "d"],
+    ["edge", "d", "e"], ["edge", "e", "d"]
+  ],
+  "updates": [
+    {"label": "remove-left-path", "add": [], "remove": [["edge", "b", "d"]]},
+    {"label": "remove-last-path", "add": [], "remove": [["edge", "c", "d"]]},
+    {"label": "restore-left-path", "add": [["edge", "b", "d"]], "remove": []},
+    {"label": "swap-to-right-path", "add": [["edge", "c", "d"]], "remove": [["edge", "b", "d"]]},
+    {"label": "remove-only-seed", "add": [], "remove": [["seed", "a"]]},
+    {"label": "seed-cycle", "add": [["seed", "e"]], "remove": []}
+  ]
+}

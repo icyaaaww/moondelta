@@ -1,0 +1,18 @@
+name: MoonDelta
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  wasm-gc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit
+        run: |
+          curl --fail --show-error --silent --location https://cli.moonbitlang.com/install/unix.sh | bash -s -- 0.1.20261016
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - run: moon version --all
+      - run: moon update
+      - run: moon check --target wasm-gc
+      - run: moon build --target wasm-gc
+      - run: moon test --target wasm-gc
+      - run: moon run cmd/moondelta -- examples/diamond.json
+      - run: python3 tools/verify.py

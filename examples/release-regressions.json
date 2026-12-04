@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "rules": [
+    {"head": ["reach", "$x", "$y"], "body": [["edge", "$x", "$y"]]},
+    {"head": ["reach", "$x", "$z"], "body": [["reach", "$x", "$y"], ["edge", "$y", "$z"]]},
+    {"head": ["active", "$x"], "body": [["seed", "$x"]]},
+    {"head": ["active", "$y"], "body": [["active", "$x"], ["edge", "$x", "$y"]]}
+  ],
+  "facts": [
+    ["seed", "a"],
+    ["edge", "a", "b"],
+    ["edge", "b", "c"],
+    ["edge", "c", "b"],
+    ["edge", "a", "d"],
+    ["edge", "d", "c"]
+  ],
+  "updates": [
+    {"label": "cut-cycle-entries-add-branch", "add": [["edge", "a", "z"], ["edge", "z", "w"]], "remove": [["edge", "a", "b"], ["edge", "a", "d"]]},
+    {"label": "rederive-cycle", "add": [["edge", "a", "d"]], "remove": [["edge", "a", "z"]]},
+    {"label": "transfer-seed-to-cycle", "add": [["seed", "c"]], "remove": [["seed", "a"]]},
+    {"label": "remove-last-seed", "add": [], "remove": [["seed", "c"]]}
+  ]
+}

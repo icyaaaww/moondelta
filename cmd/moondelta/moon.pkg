@@ -1,0 +1,7 @@
+import {
+  "icyaaaww/moondelta" @engine,
+  "moonbitlang/core/env",
+  "moonbitlang/x/fs",
+  "moonbitlang/x/sys",
+}
+options("is-main": true)
