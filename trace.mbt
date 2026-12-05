@@ -53,22 +53,58 @@ fn row_order(a : Row, b : Row) -> Int {
   0
 }
 
+fn sorted_rows(rows : Iter[Row]) -> Array[Row] {
+  let sorted = rows.to_array()
+  sorted.sort_by(row_order)
+  sorted
+}
+
+fn row_json(row : Row) -> Json {
+  Json::array(row.iter().map(Json::string).to_array())
+}
+
 /// Snapshot as JSON, including known empty relations, with sorted predicates and rows.
 pub fn Database::snapshot(self : Database) -> Json {
   let out : Map[String, Json] = Map([])
-  let names = self.arities.keys().to_array()
-  names.sort_by(string_order)
-  for name in names {
+  for name in self.predicates() {
     match self.closure.get(name) {
       None => out[name] = Json::array([])
-      Some(rows) => {
-        let sorted = rows.keys().to_array()
-        sorted.sort_by(row_order)
-        out[name] = Json::array(sorted.map(row => Json::array(row.iter().map(Json::string).to_array())))
-      }
+      Some(rel) => out[name] = Json::array(sorted_rows(rel.rows.keys()).map(row_json))
     }
   }
   Json::object(out)
+}
+
+/// All predicates declared so far by rules, facts or updates, sorted.
+pub fn Database::predicates(self : Database) -> Array[String] {
+  let names = self.arities.keys().to_array()
+  names.sort_by(string_order)
+  names
+}
+
+/// Whether the fact is currently true (explicit input or derived).
+pub fn Database::contains(self : Database, fact : Fact) -> Bool {
+  rel_has(self.closure, fact.predicate, fact.values)
+}
+
+/// Whether the fact is currently an explicit input (EDB) fact.
+pub fn Database::is_input(self : Database, fact : Fact) -> Bool {
+  has(self.edb, fact.predicate, fact.values)
+}
+
+/// Rows of the current closure matching a pattern. Terms beginning with `$`
+/// are variables (repeated variables must agree); other terms are constants.
+/// Uses the column indexes; result rows are unique and sorted. An unknown
+/// predicate or an arity mismatch raises `InputError`.
+pub fn Database::query(self : Database, pattern : Atom) -> Array[ReadOnlyArray[String]] raise InputError {
+  match self.arities.get(pattern.predicate) {
+    None => raise Invalid("unknown predicate: \{pattern.predicate}")
+    Some(n) if n != pattern.terms.length() =>
+      raise Invalid("arity mismatch for \{pattern.predicate}: expected \{n}, got \{pattern.terms.length()}")
+    _ => ()
+  }
+  guard lookup(self.closure, pattern, Map([])) is Some(rows) else { return [] }
+  sorted_rows(rows.keys().filter(row => unify(pattern.terms, row, Map([])) is Some(_)))
 }
 
 /// Validate and execute a complete v1 JSON trace. No output is published on error.
