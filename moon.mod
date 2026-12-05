@@ -1,5 +1,5 @@
 name = "icyaaaww/moondelta"
-version = "0.2.0"
+version = "0.2.1"
 license = "MIT"
 readme = "README.md"
 repository = "https://github.com/icyaaaww/moondelta"
