@@ -1,12 +1,12 @@
-# MoonDelta 0.2.0 (pre-1.0)
+# MoonDelta 0.2.0（1.0 之前）
 
-MoonDelta is an in-memory MoonBit library for maintaining the consequences of finite, positive Datalog rules as input facts change. The CLI reads one JSON trace and prints a full relation snapshot after initialization and each update. It is not a persistent database or a formally verified implementation.
+MoonDelta 是一个以内存方式运行的 MoonBit 库，用于在输入事实发生变化时维护有限、正向 Datalog 规则的推导结果。CLI 读取一条 JSON 轨迹，并在初始化及每次更新后输出完整关系快照。它不是持久化数据库，也不是经过形式化验证的实现。
 
-We chose 0.2.0 because the public API may still change incompatibly. A 1.0 release would signal a compatibility commitment we are not making yet.
+我们选择发布 0.2.0，是因为公共 API 仍可能发生不兼容变更。1.0 版本意味着我们承诺兼容性，而目前我们尚未作出这样的承诺。
 
-## Run the diamond
+## 运行 diamond 示例
 
-From this module directory, with `moon` on `PATH`:
+在此模块目录中执行，且需将 `moon` 加入 `PATH`：
 
 ```sh
 moon version --all
@@ -17,17 +17,17 @@ moon run cmd/moondelta -- examples/diamond.json
 python tools/verify.py
 ```
 
-The development toolchain is `moon 0.1.20261016` (`1af328f`), `moonc v0.10.16+b1a0e846e`, with the Wasm-GC target. `moon.mod` declares `moonbitlang/x@0.5.5` for file access and process exit in the CLI; the engine uses MoonBit core alone. First use needs a populated MoonBit package cache or registry access. Python is only needed for the independent oracle, not for the CLI. The example's first deletion removes one path to `d`; another path still supports it. The next deletion cuts off the final entry into the `d`/`e` cycle. Structural reachability *within* the cycle remains; liveness from the external seed does not.
+开发工具链为 `moon 0.1.20261016`（`1af328f`）、`moonc v0.10.16+b1a0e846e`，目标平台为 Wasm-GC。`moon.mod` 声明依赖 `moonbitlang/x@0.5.5`，供 CLI 进行文件访问和进程退出；引擎仅使用 MoonBit core。首次使用时，需要已填充的 MoonBit 软件包缓存或可访问软件包注册表。只有独立预言机需要 Python，CLI 本身不需要。示例中的第一次删除会移除一条通往 `d` 的路径；另一条路径仍能支持它。下一次删除会切断进入 `d`/`e` 循环的最后一条路径。循环内部的结构可达性仍然存在，但从外部种子出发的存活性不再存在。
 
-## Install and use
+## 安装和使用
 
-Add the library to a consumer module:
+将库添加到使用方模块：
 
 ```sh
 moon add icyaaaww/moondelta@0.2.0
 ```
 
-Import it in the consumer package's `moon.pkg`:
+在使用方软件包的 `moon.pkg` 中导入该库：
 
 ```moonbit
 import {
@@ -35,28 +35,29 @@ import {
 }
 ```
 
-The [library example](#library) shows constructing a rule, updating a database, and taking a snapshot. The bundled CLI is provided as a checkout example; this release does not promise a separately installed CLI binary.
+[库示例](#library) 展示了如何构造规则、更新数据库并获取快照。附带的 CLI 作为检出代码中的示例提供；此版本不承诺提供单独安装的 CLI 二进制文件。
 
-## JSON contract
+## JSON 格式约定
 
 ```json
 {"version":1,"rules":[{"head":["reach","$x","$y"],"body":[["edge","$x","$y"]]}],"facts":[["edge","a","b"]],"updates":[{"label":"remove","add":[],"remove":[["edge","a","b"]]}]}
 ```
 
-The result for that trace is:
+该轨迹对应的结果为：
 
 ```json
 {"version":1,"steps":[{"label":"initial","relations":{"edge":[["a","b"]],"reach":[["a","b"]]}},{"label":"remove","relations":{"edge":[],"reach":[]}}],"final":{"edge":[],"reach":[]}}
 ```
 
-- Atoms are nonempty arrays of strings: a nonempty predicate name followed by zero or more arguments. Each predicate has one arity across the whole trace. In rule arguments any string starting with `$` denotes a variable; everything else is a constant. Facts must be ground. Repeated variables constrain equality. Every head variable must occur in the body. An empty body is allowed for a ground head.
-- `facts` are explicit input (EDB), distinct from the derived closure. An update checks both operation lists against the **old EDB**. Removing a missing or merely derived fact, adding an existing input, duplicate initial facts, repeated operations, and cross-list overlap are errors. An existing derived-only fact can gain explicit support. The typed update API leaves the database unchanged when a batch is invalid.
-- All fields shown are required. Unknown fields, duplicate object keys, wrong JSON types, inconsistent arities, and unsafe rules are rejected. Update labels are strings and need not be unique. Invalid CLI inputs produce a diagnostic and nonzero exit, not a partial trace.
-- All predicates declared anywhere in the input appear in every snapshot, even those first used in later updates. Empty relations are `[]`; a true zero-arity relation is `[[]]`. Rows are unique, sorted lexicographically by Unicode scalar value, as are predicate keys. There is no negation, arithmetic, aggregation, function construction, or rule mutation.
+- 原子是由字符串组成的非空数组：包含一个非空谓词名称，后接零个或多个参数。每个谓词在整条轨迹中必须保持相同元数。在规则参数中，任何以 `$` 开头的字符串都表示变量；其他字符串均为常量。事实中不得包含变量。重复变量会约束其取值相等。头部中的每个变量都必须出现在体部中。体部可以为空，但头部必须不含变量。
+- `facts` 是显式输入（EDB），与推导闭包相互独立。更新会根据**旧 EDB**检查两个操作列表。删除不存在或仅由推导得到的事实、添加已存在的输入事实、初始事实重复、重复操作以及两个列表交叉重叠，都会报错。已有的仅推导事实可以获得显式支持。类型化更新 API 在批次无效时会保持数据库不变。
+- 所有示例中显示的字段都是必需字段。未知字段、重复对象键、错误的 JSON 类型、元数不一致以及不安全规则都会被拒绝。更新标签是字符串，且不要求唯一。无效的 CLI 输入会产生诊断信息并以非零状态退出，不会输出部分轨迹。
+- 输入中任何位置声明的所有谓词，都会出现在每个快照中，包括那些直到后续更新才首次使用的谓词。空关系表示为 `[]`；真正的零元关系表示为 `[[]]`。行唯一，并按 Unicode 标量值的字典序排序；谓词键也按相同规则排序。不支持否定、算术、聚合、函数构造或规则变更。
 
-## Library
+<a id="library"></a>
+## 库
 
-Import `"icyaaaww/moondelta"` in `moon.pkg`. The public types `Atom`, `Rule`, and `Fact` use read-only arrays. `Database::new` validates rules and materializes their least closure. `update` accepts one atomic batch; `snapshot` returns a new JSON value independent of later mutations. `run_json` is the all-in-one trace entry point.
+在 `moon.pkg` 中导入 `"icyaaaww/moondelta"`。公共类型 `Atom`、`Rule` 和 `Fact` 使用只读数组。`Database::new` 会验证规则并物化最小闭包。`update` 接受一个原子批次；`snapshot` 返回一个新的 JSON 值，不受后续修改影响。`run_json` 是处理整条轨迹的一站式入口。
 
 ```moonbit
 fn example() -> Json raise {
@@ -70,16 +71,16 @@ fn example() -> Json raise {
 }
 ```
 
-## Maintenance algorithm and limits
+## 维护算法与限制
 
-Relations are hash sets of immutable tuples, partitioned by predicate. On insertion, a frontier contains only newly true tuples. Each tuple drives the rule positions indexed for its predicate. The other body atoms join against the current closure. New heads are deduplicated and become the next frontier until no new tuple appears. Ground empty-body rules seed the initial frontier.
+关系以不可变元组的哈希集合存储，并按谓词分区。插入时，前沿只包含新变为真的元组。每个元组会驱动按其谓词索引的规则位置。其余体部原子与当前闭包进行连接。新头部去重后成为下一轮前沿，直到不再产生新元组。没有变量且体部为空的规则会为初始前沿提供种子。
 
-Deletion uses delete/rederive (DRed). With all batch removals first withdrawn from the EDB, propagate potential losses against the **old** closure. A still-explicit tuple is a support boundary. Remove the entire candidate set from the closure, then test only candidate heads for a surviving rule witness, with the head's variables already bound to that candidate. Reinsert these witnessed seeds and propagate a frontier restricted to the candidate set. Thus alternate paths can restore a tuple, but a cycle cannot serve as its own starting witness. Finally process any additions against the restored closure. Updates do not rematerialize all rules from the EDB.
+删除采用 delete/rederive（DRed）策略。从 EDB 中先撤销批次中的所有删除项后，基于**旧**闭包传播潜在丢失。仍有显式支持的元组构成支持边界。将整个候选集从闭包中移除，然后仅针对候选集中的头部检查是否仍存在满足规则的见证；此时头部变量已绑定为对应候选元组。重新插入这些有见证支持的种子，并传播仅限于候选集的前沿。因此，替代路径可以恢复元组，但循环不能充当自己的起始见证。最后，针对恢复后的闭包处理所有添加项。更新不会从 EDB 重新物化全部规则。
 
-This implementation targets inspection and small, finite inputs. Joins scan the matching predicate relation; there are no per-column indexes, join optimizer, persistence, transaction isolation between threads, or resource quotas. Recursive closure and candidate sets can approach the entire database. Wide joins can enumerate many witnesses, deeply nested rule bodies use the call stack, and emitting all snapshots costs memory proportional to their combined size. No performance or adoption claims are made. The independent recomputation harness checks finite examples, not a formal proof; see [acceptance](docs/ACCEPTANCE.md).
+本实现面向检查和规模较小的有限输入。连接会扫描匹配谓词的关系；没有按列索引、连接优化器、持久化、线程间事务隔离或资源配额。递归闭包和候选集可能扩展到接近整个数据库。宽连接可能枚举大量见证，深层嵌套规则体会使用调用栈，输出所有快照所需的内存与快照总大小成正比。本实现不作性能或采用情况方面的宣称。独立重算测试工具会检查有限示例，但不构成形式化证明；参见 [验收](docs/ACCEPTANCE.md)。
 
-The [CI workflow](.github/workflows/ci.yml) runs when this module is the repository root in the standalone `icyaaaww/moondelta` repository. GitHub does not discover this workflow while `moondelta/` is nested inside the parent `dsh-soul` repository; in that layout, run the commands above manually.
+当此模块是独立 `icyaaaww/moondelta` 仓库的根目录时，[CI 工作流](.github/workflows/ci.yml) 会运行。当 `moondelta/` 嵌套在父级 `dsh-soul` 仓库中时，GitHub 不会发现此工作流；在这种布局下，请手动运行上述命令。
 
-## License
+## 许可证
 
-MIT. The full notice is in [LICENSE](LICENSE). The MoonBit toolchain and its dependencies retain their own licenses.
+MIT。完整声明见 [LICENSE](LICENSE)。MoonBit 工具链及其依赖各自遵循其自身许可证。
