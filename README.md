@@ -1,8 +1,8 @@
-# MoonDelta 0.2.0（1.0 之前）
+# MoonDelta（1.0 之前）
 
 MoonDelta 是一个以内存方式运行的 MoonBit 库，用于在输入事实发生变化时维护有限、正向 Datalog 规则的推导结果。CLI 读取一条 JSON 轨迹，并在初始化及每次更新后输出完整关系快照。它不是持久化数据库，也不是经过形式化验证的实现。
 
-我们选择发布 0.2.0，是因为公共 API 仍可能发生不兼容变更。1.0 版本意味着我们承诺兼容性，而目前我们尚未作出这样的承诺。
+公共 API 仍可能发生不兼容变更，因此项目尚未作出 1.0 版本所代表的兼容性承诺。
 
 ## 运行 diamond 示例
 
@@ -24,7 +24,7 @@ python tools/verify.py
 将库添加到使用方模块：
 
 ```sh
-moon add icyaaaww/moondelta@0.2.0
+moon add icyaaaww/moondelta
 ```
 
 在使用方软件包的 `moon.pkg` 中导入该库：
